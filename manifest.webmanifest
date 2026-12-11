@@ -1,0 +1,19 @@
+{
+  "name": "VEXA // Sky Viper: Missile Evader",
+  "short_name": "Sky Viper",
+  "description": "Tactical missile-evasion combat game with pilot progression and aircraft upgrades.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#050914",
+  "theme_color": "#050914",
+  "icons": [
+    {
+      "src": "/assets/vexa-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

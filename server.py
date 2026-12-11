@@ -23,13 +23,18 @@ from backend.database import AppError, Database
 from backend.security import SECURITY_HEADERS, SecurityRateLimiter, verify_csrf
 
 MAX_BODY_BYTES = 32 * 1024
-ALLOWED_STATIC_FILES = {"/": "index.html", "/index.html": "index.html"}
-ALLOWED_STATIC_PREFIXES = ("/css/", "/js/")
+ALLOWED_STATIC_FILES = {
+    "/": "index.html",
+    "/index.html": "index.html",
+    "/manifest.webmanifest": "manifest.webmanifest",
+}
+ALLOWED_STATIC_PREFIXES = ("/css/", "/js/", "/assets/")
 MIME_OVERRIDES = {
     ".html": "text/html; charset=utf-8",
     ".css": "text/css; charset=utf-8",
     ".js": "application/javascript; charset=utf-8",
     ".json": "application/json; charset=utf-8",
+    ".webmanifest": "application/manifest+json; charset=utf-8",
     ".svg": "image/svg+xml",
     ".png": "image/png",
 }

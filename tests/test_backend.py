@@ -66,7 +66,7 @@ class TestVexaBackend(unittest.TestCase):
         self.assertEqual(headers.get("X-Frame-Options"), "DENY")
         self.assertIn("script-src 'self'", headers.get("Content-Security-Policy", ""))
 
-        for asset in ("/css/styles.css", "/js/api.js", "/js/hangar.js", "/js/game.js"):
+        for asset in ("/css/styles.css", "/js/api.js", "/js/hangar.js", "/js/game.js", "/manifest.webmanifest", "/assets/vexa-icon.svg"):
             st, _, _ = self._req(opener, asset)
             self.assertEqual(st, 200, f"Expected 200 for {asset}, got {st}")
 
