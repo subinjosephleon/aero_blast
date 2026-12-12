@@ -1,10 +1,10 @@
 services:
   - type: web
-    name: aero-blast
-    runtime: python
+    name: sky-viper-evade
+    runtime: docker
     plan: free
-    buildCommand: ""
-    startCommand: python server.py
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
     healthCheckPath: /api/health
     envVars:
       - key: VEXA_TRUST_PROXY
