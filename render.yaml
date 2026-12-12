@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: aero-blast
+    runtime: python
+    plan: free
+    buildCommand: ""
+    startCommand: python server.py
+    healthCheckPath: /api/health
+    envVars:
+      - key: VEXA_TRUST_PROXY
+        value: "1"

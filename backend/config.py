@@ -1,10 +1,11 @@
 """Game balance, upgrade catalog, skin catalog, and security constants."""
 
+import os
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = BASE_DIR / "data"
-DB_PATH = DATA_DIR / "vexa.db"
+DB_PATH = Path(os.environ.get("VEXA_DB_PATH") or (DATA_DIR / "vexa.db"))
 
 SESSION_COOKIE_NAME = "vexa_session"
 SESSION_TTL_SECONDS = 60 * 60 * 24 * 7  # 7 days

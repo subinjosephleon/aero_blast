@@ -1,5 +1,6 @@
 """VEXA Sky Viper secure HTTP server, REST API, and static file host."""
 
+import ipaddress
 import json
 import mimetypes
 import os
@@ -68,14 +69,25 @@ class VexaRequestHandler(BaseHTTPRequestHandler):
         sys.stderr.write(f"[VEXA] {self.address_string()} - {format % args}\n")
 
     def _client_ip(self) -> str:
+        trust_proxy = os.environ.get("VEXA_TRUST_PROXY") == "1" or bool(os.environ.get("PORT"))
+        if trust_proxy:
+            fwd = self.headers.get("X-Forwarded-For", "")
+            if fwd:
+                candidate = fwd.split(",")[0].strip()
+                try:
+                    return str(ipaddress.ip_address(candidate))
+                except ValueError:
+                    pass
         return self.client_address[0] if self.client_address else "127.0.0.1"
 
     def _is_https(self) -> bool:
-        return self.headers.get("X-Forwarded-Proto", "").lower() == "https"
+        return self.headers.get("X-Forwarded-Proto", "").split(",")[0].strip().lower() == "https"
 
     def _send_security_headers(self, extra: dict | None = None) -> None:
         for k, v in SECURITY_HEADERS.items():
             self.send_header(k, v)
+        if self._is_https():
+            self.send_header("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
         if extra:
             for k, v in extra.items():
                 self.send_header(k, v)
@@ -431,8 +443,9 @@ def create_server(host: str = "127.0.0.1", port: int = 8080, db_path: Path = DB_
 
 
 def main() -> None:
-    host = os.environ.get("VEXA_HOST", "127.0.0.1")
-    port = int(os.environ.get("VEXA_PORT", "8080"))
+    port = int(os.environ.get("PORT") or os.environ.get("VEXA_PORT", "8080"))
+    default_host = "0.0.0.0" if os.environ.get("PORT") else "127.0.0.1"
+    host = os.environ.get("VEXA_HOST", default_host)
     server = create_server(host=host, port=port)
     actual_port = server.server_address[1]
     print(f"VEXA Flight Deck Server online at http://{host}:{actual_port}")

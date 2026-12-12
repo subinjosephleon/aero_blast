@@ -2,6 +2,7 @@
 
 import http.cookiejar
 import json
+import os
 import sqlite3
 import tempfile
 import threading
@@ -35,8 +36,8 @@ class TestVexaBackend(unittest.TestCase):
         opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
         return opener, jar
 
-    def _req(self, opener, path, method="GET", body=None, csrf=None):
-        headers = {}
+    def _req(self, opener, path, method="GET", body=None, csrf=None, extra_headers=None):
+        headers = dict(extra_headers or {})
         data = None
         if body is not None:
             data = json.dumps(body).encode("utf-8")
@@ -321,6 +322,35 @@ class TestVexaBackend(unittest.TestCase):
             csrf=csrf,
         )
         self.assertEqual(st, 200)
+
+    def test_proxy_https_headers_and_forwarded_ip(self) -> None:
+        prev = os.environ.get("VEXA_TRUST_PROXY")
+        os.environ["VEXA_TRUST_PROXY"] = "1"
+        try:
+            opener, _ = self._new_client()
+            st, headers, _ = self._req(
+                opener,
+                "/api/auth/guest",
+                method="POST",
+                body={"server_region": "eu"},
+                extra_headers={
+                    "X-Forwarded-Proto": "https",
+                    "X-Forwarded-For": "203.0.113.42",
+                },
+            )
+            self.assertEqual(st, 201)
+            self.assertIn("max-age=31536000", headers.get("Strict-Transport-Security", "").lower())
+            self.assertIn("; Secure", headers.get("Set-Cookie", ""))
+
+            conn = sqlite3.connect(self.db_path)
+            ip_stored = conn.execute("SELECT ip_addr FROM sessions ORDER BY created_at DESC LIMIT 1").fetchone()[0]
+            conn.close()
+            self.assertEqual(ip_stored, "203.0.113.42")
+        finally:
+            if prev is None:
+                os.environ.pop("VEXA_TRUST_PROXY", None)
+            else:
+                os.environ["VEXA_TRUST_PROXY"] = prev
 
 
 if __name__ == "__main__":
