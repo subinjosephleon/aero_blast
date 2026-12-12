@@ -108,6 +108,8 @@
     let authMode = 'login'; // 'login' | 'register'
     let activeProfile = null;
     let activeRunToken = null;
+    let isStartingSortie = false;
+    let gameoverReadyAt = 0;
     let highScore = 0;
     let controlMode = 'auto';
     let lastTime = 0;
@@ -398,15 +400,15 @@
     }
 
     function resetGame() {
+        if (activeProfile) {
+            applyLoadoutToPlayer(activeProfile.combat_stats, activeProfile.ship_skin);
+        }
+
         player.x = width * 0.5; player.y = height * 0.5;
         player.vx = 0; player.vy = 0; player.angle = -Math.PI / 2;
         player.boostTimer = 0; player.boostCooldown = 0; player.invulnTimer = 1.2 + player.invulnBonus;
         player.overdriveTimer = 0;
         pointer.x = player.x; pointer.y = player.y;
-
-        if (activeProfile) {
-            applyLoadoutToPlayer(activeProfile.combat_stats, activeProfile.ship_skin);
-        }
 
         missiles = []; particles = []; shockwaves = []; powerups = []; popups = [];
         score = 0; survivalTime = 0; multiplier = 1.0; multiplierDecayTimer = 0;
@@ -420,32 +422,38 @@
     }
 
     async function startGame() {
-        sfx.init();
-        startOverlay.classList.add('hidden');
-        pauseOverlay.classList.add('hidden');
-        gameoverOverlay.classList.add('hidden');
-
-        activeRunToken = null;
+        if (isStartingSortie) return;
+        isStartingSortie = true;
         try {
-            const runData = await window.VexaAPI.startSortie();
-            activeRunToken = runData.run_token;
-            if (activeProfile && runData.combat_stats) {
-                activeProfile.combat_stats = runData.combat_stats;
-            }
-        } catch (err) {
-            // If session expired, bounce to login
-            if (err.status === 401) {
-                gameState = STATE.LOGIN;
-                loginOverlay.classList.remove('hidden');
-                setAuthStatus('Session expired. Please sign in again.', '#ff2a55');
-                return;
-            }
-        }
+            sfx.init();
+            startOverlay.classList.add('hidden');
+            pauseOverlay.classList.add('hidden');
+            gameoverOverlay.classList.add('hidden');
 
-        resetGame();
-        hudEl.classList.remove('hidden');
-        lastTime = performance.now();
-        gameState = STATE.PLAYING;
+            activeRunToken = null;
+            try {
+                const runData = await window.VexaAPI.startSortie();
+                activeRunToken = runData.run_token;
+                if (activeProfile && runData.combat_stats) {
+                    activeProfile.combat_stats = runData.combat_stats;
+                }
+            } catch (err) {
+                // If session expired, bounce to login
+                if (err.status === 401) {
+                    gameState = STATE.LOGIN;
+                    loginOverlay.classList.remove('hidden');
+                    setAuthStatus('Session expired. Please sign in again.', '#ff2a55');
+                    return;
+                }
+            }
+
+            resetGame();
+            hudEl.classList.remove('hidden');
+            lastTime = performance.now();
+            gameState = STATE.PLAYING;
+        } finally {
+            isStartingSortie = false;
+        }
     }
 
     function togglePause() {
@@ -572,6 +580,7 @@
 
     async function endGame() {
         gameState = STATE.GAMEOVER;
+        gameoverReadyAt = performance.now() + 650;
         createExplosion(player.x, player.y, '#ff2a55', 1.55);
         flashColor = '#ff2a55'; flashAlpha = 0.42;
 
@@ -583,7 +592,7 @@
         document.getElementById('final-best').textContent = Math.max(highScore, finalRounded).toLocaleString();
         document.getElementById('final-time').textContent = survivalTime.toFixed(1) + 's';
         document.getElementById('final-kills').textContent = `${missilesDestroyed} / ${nearMissCount}`;
-        document.getElementById('final-rewards').textContent = 'Verifying...';
+        document.getElementById('final-rewards').textContent = 'Syncing...';
         document.getElementById('new-record-banner').style.display = 'none';
         updateHUD();
 
@@ -601,6 +610,9 @@
                     near_misses: nearMissCount,
                 });
                 syncProfileToGame(res.profile);
+                if (gameState === STATE.HANGAR && window.VexaHangar) {
+                    window.VexaHangar.updateProfile(res.profile);
+                }
                 document.getElementById('final-best').textContent = res.profile.high_score.toLocaleString();
                 document.getElementById('final-rewards').textContent =
                     `+${res.credits_earned} CR  /  +${res.xp_earned} XP`;
@@ -990,11 +1002,15 @@
     window.addEventListener('keydown', (e) => {
         keys[e.code] = true;
         if (gameState === STATE.LOGIN || gameState === STATE.HANGAR) return;
+        const canRestartFromGameover =
+            gameState === STATE.GAMEOVER &&
+            performance.now() >= gameoverReadyAt &&
+            !gameoverOverlay.classList.contains('hidden');
         if (e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
-            if (gameState === STATE.START || gameState === STATE.GAMEOVER) { e.preventDefault(); startGame(); }
+            if (gameState === STATE.START || canRestartFromGameover) { e.preventDefault(); startGame(); }
             else if (gameState === STATE.PLAYING) { e.preventDefault(); triggerFlareDash(); }
         } else if (e.code === 'Enter') {
-            if (gameState === STATE.START || gameState === STATE.GAMEOVER) { e.preventDefault(); startGame(); }
+            if (gameState === STATE.START || canRestartFromGameover) { e.preventDefault(); startGame(); }
         } else if (e.code === 'KeyP' || e.code === 'Escape') {
             if (gameState === STATE.PLAYING || gameState === STATE.PAUSED) togglePause();
         }

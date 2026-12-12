@@ -110,12 +110,14 @@ class VexaRequestHandler(BaseHTTPRequestHandler):
             raise AppError("Invalid Content-Length header.", 400) from exc
 
         if content_len < 0 or content_len > MAX_BODY_BYTES:
+            self.close_connection = True
             raise AppError("Request payload too large.", 413)
         if content_len == 0:
             return {}
 
         ctype = self.headers.get("Content-Type", "")
         if "application/json" not in ctype.lower():
+            self.close_connection = True
             raise AppError("Content-Type must be application/json.", 415)
 
         raw = self.rfile.read(content_len)

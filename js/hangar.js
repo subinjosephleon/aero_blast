@@ -738,12 +738,17 @@
 
         document.getElementById('btn-quick-upgrade').addEventListener('click', async () => {
             if (!quickStatKey) return;
+            const targetStat = quickStatKey;
+            const upgradeName =
+                catalog && catalog.upgrades && catalog.upgrades[targetStat]
+                    ? catalog.upgrades[targetStat].name
+                    : 'Subsystem';
             const btn = document.getElementById('btn-quick-upgrade');
             btn.disabled = true;
             try {
-                const res = await window.VexaAPI.purchaseUpgrade(quickStatKey);
+                const res = await window.VexaAPI.purchaseUpgrade(targetStat);
                 applyProfile(res.profile);
-                setToast(`Upgraded ${catalog.upgrades[quickStatKey].name}!`);
+                setToast(`Upgraded ${upgradeName} to LV ${res.profile.upgrades[targetStat]}!`);
             } catch (err) {
                 setToast(err.message, true);
                 btn.disabled = false;
