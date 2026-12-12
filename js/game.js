@@ -863,38 +863,16 @@
             ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
         }
 
-        if (gameState === STATE.LOGIN || gameState === STATE.HANGAR || gameState === STATE.START) {
+        if (gameState === STATE.LOGIN || gameState === STATE.START) {
             ctx.save();
             ctx.translate(cx, cy);
             ctx.rotate(bgDemo.sweep);
             const grad = ctx.createLinearGradient(0, 0, maxR, 0);
-            grad.addColorStop(0, 'rgba(0, 240, 255, 0.14)');
+            grad.addColorStop(0, 'rgba(0, 240, 255, 0.10)');
             grad.addColorStop(1, 'rgba(0, 240, 255, 0)');
             ctx.fillStyle = grad;
-            ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, maxR, -0.22, 0); ctx.closePath(); ctx.fill();
+            ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, maxR, -0.2, 0); ctx.closePath(); ctx.fill();
             ctx.restore();
-
-            for (const pt of bgDemo.trail) {
-                if (pt.life <= 0) continue;
-                ctx.fillStyle = `rgba(0, 240, 255, ${pt.life * 0.45})`;
-                ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.life * 3.5, 0, Math.PI * 2); ctx.fill();
-            }
-            ctx.save();
-            ctx.translate(bgDemo.jetX, bgDemo.jetY);
-            ctx.rotate(bgDemo.jetAngle);
-            ctx.shadowColor = '#00f0ff'; ctx.shadowBlur = 14;
-            ctx.beginPath();
-            ctx.moveTo(18, 0); ctx.lineTo(-8, -12); ctx.lineTo(-4, 0); ctx.lineTo(-8, 12); ctx.closePath();
-            ctx.fillStyle = '#e2f1ff'; ctx.fill();
-            ctx.restore();
-            for (const m of bgDemo.missiles) {
-                ctx.save();
-                ctx.translate(m.x, m.y); ctx.rotate(m.angle);
-                ctx.shadowColor = m.color; ctx.shadowBlur = 10;
-                ctx.fillStyle = m.color;
-                ctx.beginPath(); ctx.moveTo(12, 0); ctx.lineTo(-8, -4.5); ctx.lineTo(-5, 0); ctx.lineTo(-8, 4.5); ctx.closePath(); ctx.fill();
-                ctx.restore();
-            }
         }
 
         for (const s of stars) {

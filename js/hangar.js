@@ -77,14 +77,6 @@
 
         document.getElementById('hangar-emblem').replaceChildren(renderEmblemSvg(profile.avatar_emblem));
 
-        const providerLabel =
-            profile.auth_provider === 'google'
-                ? 'GOOGLE'
-                : profile.auth_provider === 'guest'
-                  ? 'GUEST'
-                  : 'VERIFIED';
-        document.getElementById('hangar-sec-pill').textContent = providerLabel;
-
         const skinMeta = catalog && catalog.skins && catalog.skins[profile.ship_skin];
         const skinName = skinMeta ? skinMeta.name.toUpperCase() : profile.ship_skin.toUpperCase();
         document.getElementById('lobby-skin-tag').textContent = skinName;
@@ -283,12 +275,12 @@
         if (profile.auth_provider === 'local') {
             currentWrap.classList.remove('hidden');
             upgradeCallsignWrap.classList.add('hidden');
-            secHeading.textContent = 'Rotate Access Key (PBKDF2-SHA256)';
+            secHeading.textContent = 'Change Access Key';
         } else {
             currentWrap.classList.add('hidden');
             upgradeCallsignWrap.classList.remove('hidden');
             document.getElementById('sec-new-callsign').value = profile.callsign;
-            secHeading.textContent = 'Bind Permanent Callsign & Access Key';
+            secHeading.textContent = 'Link Callsign & Access Key';
         }
     }
 
@@ -303,7 +295,7 @@
             lbBody.replaceChildren();
             if (!lbRes.leaderboard || lbRes.leaderboard.length === 0) {
                 const tr = el('tr');
-                const td = el('td', null, 'No verified sorties recorded yet. Be the first!');
+                const td = el('td', null, 'No sorties recorded yet. Be the first!');
                 td.colSpan = 5;
                 tr.appendChild(td);
                 lbBody.appendChild(tr);
@@ -323,7 +315,7 @@
             histBody.replaceChildren();
             if (!histRes.history || histRes.history.length === 0) {
                 const tr = el('tr');
-                const td = el('td', null, 'Complete a sortie to log flight telemetry.');
+                const td = el('td', null, 'Complete a sortie to see your flight log.');
                 td.colSpan = 5;
                 tr.appendChild(td);
                 histBody.appendChild(tr);
@@ -364,207 +356,250 @@
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         const w = cssW;
         const h = cssH;
-        previewTick += 0.02;
+        previewTick += 0.018;
 
-        parallaxX += (targetParallaxX - parallaxX) * 0.08;
-        parallaxY += (targetParallaxY - parallaxY) * 0.08;
+        parallaxX += (targetParallaxX - parallaxX) * 0.07;
+        parallaxY += (targetParallaxY - parallaxY) * 0.07;
 
         const skinId = currentProfile ? currentProfile.ship_skin : 'viper-cyan';
         const colors = SKIN_COLORS[skinId] || SKIN_COLORS['viper-cyan'];
+        const upgrades = (currentProfile && currentProfile.upgrades) || {};
         const hasShield = currentProfile && currentProfile.combat_stats.starting_shield;
 
-        // 1. Atmospheric Carrier Hangar Sky / Steel Backdrop
-        const skyGrad = ctx.createLinearGradient(0, 0, 0, h);
-        skyGrad.addColorStop(0, '#09101b');
-        skyGrad.addColorStop(0.55, '#111b2c');
-        skyGrad.addColorStop(0.57, '#0a0f18');
-        skyGrad.addColorStop(1, '#06090f');
-        ctx.fillStyle = skyGrad;
-        ctx.fillRect(0, 0, w, h);
-
         const horizonY = h * 0.56;
-        const cx = w * 0.5 + parallaxX * 14;
+        const cx = w * 0.5 + parallaxX * 10;
 
-        // Warm hangar floodlight from upper-left & cool twilight rim from right
-        const warmSpot = ctx.createRadialGradient(w * 0.34, h * 0.14, 10, w * 0.38, h * 0.32, w * 0.52);
-        warmSpot.addColorStop(0, 'rgba(245, 166, 35, 0.14)');
-        warmSpot.addColorStop(1, 'rgba(245, 166, 35, 0)');
-        ctx.fillStyle = warmSpot;
-        ctx.fillRect(0, 0, w, h);
+        // 1. Dusk Combat Sky Outside Open Hangar Bay Doors
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY + 12);
+        skyGrad.addColorStop(0, '#0a1220');
+        skyGrad.addColorStop(0.58, '#1b2c46');
+        skyGrad.addColorStop(0.86, '#5c3b40');
+        skyGrad.addColorStop(1, '#c46a3b');
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, w, horizonY + 12);
 
-        const coolRim = ctx.createRadialGradient(w * 0.72, h * 0.25, 10, w * 0.65, h * 0.4, w * 0.48);
-        coolRim.addColorStop(0, `${colors.primary}1a`);
-        coolRim.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        ctx.fillStyle = coolRim;
-        ctx.fillRect(0, 0, w, h);
-
-        // Hangar ceiling structural ribs
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.035)';
-        ctx.lineWidth = 2;
-        for (let i = -3; i <= 3; i++) {
-            const topX = w * 0.5 + i * (w * 0.17) + parallaxX * 6;
-            const botX = w * 0.5 + i * (w * 0.1) + parallaxX * 2;
+        // Sweeping distant base searchlights
+        for (const sl of [
+            { x: w * 0.28, phase: 0.4, speed: 0.7 },
+            { x: w * 0.72, phase: 2.1, speed: 0.55 },
+        ]) {
+            const ang = Math.sin(previewTick * sl.speed + sl.phase) * 0.35;
+            ctx.save();
+            ctx.translate(sl.x, horizonY);
+            ctx.rotate(ang);
+            const beam = ctx.createLinearGradient(0, 0, 0, -horizonY * 0.95);
+            beam.addColorStop(0, 'rgba(255, 220, 165, 0.16)');
+            beam.addColorStop(1, 'rgba(255, 220, 165, 0)');
+            ctx.fillStyle = beam;
             ctx.beginPath();
-            ctx.moveTo(topX, 0);
-            ctx.lineTo(botX, horizonY);
-            ctx.stroke();
+            ctx.moveTo(-6, 0);
+            ctx.lineTo(-55, -horizonY * 0.95);
+            ctx.lineTo(55, -horizonY * 0.95);
+            ctx.lineTo(6, 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
         }
 
-        // Horizon glow line
-        const hGlow = ctx.createLinearGradient(0, horizonY - 2, 0, horizonY + 4);
-        hGlow.addColorStop(0, 'rgba(255,255,255,0)');
-        hGlow.addColorStop(0.5, 'rgba(148, 163, 184, 0.24)');
-        hGlow.addColorStop(1, 'rgba(255,255,255,0)');
-        ctx.fillStyle = hGlow;
-        ctx.fillRect(0, horizonY - 2, w, 6);
-
-        // 2. Perspective Carrier Deck Floor
-        ctx.save();
+        // Distant coastal skyline / ridge
+        ctx.fillStyle = '#0c131f';
         ctx.beginPath();
-        ctx.rect(0, horizonY, w, h - horizonY);
-        ctx.clip();
+        ctx.moveTo(0, horizonY);
+        ctx.lineTo(w * 0.16, horizonY - 22);
+        ctx.lineTo(w * 0.28, horizonY - 14);
+        ctx.lineTo(w * 0.38, horizonY - 34);
+        ctx.lineTo(w * 0.52, horizonY - 16);
+        ctx.lineTo(w * 0.68, horizonY - 28);
+        ctx.lineTo(w * 0.84, horizonY - 12);
+        ctx.lineTo(w, horizonY - 24);
+        ctx.lineTo(w, horizonY + 4);
+        ctx.lineTo(0, horizonY + 4);
+        ctx.closePath();
+        ctx.fill();
 
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.045)';
+        // 2. Concrete Hangar Floor
+        const floorGrad = ctx.createLinearGradient(0, horizonY, 0, h);
+        floorGrad.addColorStop(0, '#121926');
+        floorGrad.addColorStop(0.45, '#0b1019');
+        floorGrad.addColorStop(1, '#06090f');
+        ctx.fillStyle = floorGrad;
+        ctx.fillRect(0, horizonY, w, h - horizonY);
+
+        // Floor expansion seams
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.04)';
         ctx.lineWidth = 1;
-        for (let i = -8; i <= 8; i++) {
+        for (let i = -7; i <= 7; i++) {
             ctx.beginPath();
-            ctx.moveTo(w * 0.5 + i * 36 + parallaxX * 3, horizonY);
-            ctx.lineTo(w * 0.5 + i * 260 + parallaxX * 18, h);
-            ctx.stroke();
-        }
-        for (let row = 1; row <= 6; row++) {
-            const t = Math.pow(row / 6, 1.85);
-            const y = horizonY + t * (h - horizonY);
-            ctx.beginPath();
-            ctx.moveTo(0, y);
-            ctx.lineTo(w, y);
+            ctx.moveTo(w * 0.5 + i * 44 + parallaxX * 2, horizonY);
+            ctx.lineTo(w * 0.5 + i * 240 + parallaxX * 14, h);
             ctx.stroke();
         }
 
-        // Subtle painted runway centerline dashes
-        ctx.fillStyle = 'rgba(245, 166, 35, 0.22)';
-        for (let d = 0; d < 4; d++) {
-            const t1 = 0.14 + d * 0.22;
-            const t2 = t1 + 0.09;
-            const y1 = horizonY + t1 * (h - horizonY);
-            const y2 = horizonY + t2 * (h - horizonY);
-            const hw1 = 3 + t1 * 8;
-            const hw2 = 3 + t2 * 8;
+        // 3. Heavy Hangar Blast Doors & Overhead Gantry Frame
+        const doorW = Math.max(48, w * 0.13);
+        ctx.fillStyle = '#0a0f18';
+        // Left & Right armored door jambs
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(doorW * 1.25, 0);
+        ctx.lineTo(doorW * 0.85, horizonY + 30);
+        ctx.lineTo(0, h);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(w, 0);
+        ctx.lineTo(w - doorW * 1.25, 0);
+        ctx.lineTo(w - doorW * 0.85, horizonY + 30);
+        ctx.lineTo(w, h);
+        ctx.closePath();
+        ctx.fill();
+
+        // Overhead steel gantry beam
+        const beamH = Math.max(28, h * 0.09);
+        ctx.fillStyle = '#090d15';
+        ctx.fillRect(0, 0, w, beamH);
+        ctx.fillStyle = 'rgba(245, 166, 35, 0.24)';
+        ctx.fillRect(doorW * 1.25, beamH - 3, w - doorW * 2.5, 2);
+
+        // Warm overhead bay floodlights
+        for (const lx of [w * 0.36, w * 0.64]) {
+            const cone = ctx.createLinearGradient(lx, beamH, cx, h * 0.74);
+            cone.addColorStop(0, 'rgba(255, 210, 145, 0.14)');
+            cone.addColorStop(1, 'rgba(255, 210, 145, 0)');
+            ctx.fillStyle = cone;
             ctx.beginPath();
-            ctx.moveTo(cx - hw1, y1);
-            ctx.lineTo(cx + hw1, y1);
-            ctx.lineTo(cx + hw2, y2);
-            ctx.lineTo(cx - hw2, y2);
+            ctx.moveTo(lx - 18, beamH);
+            ctx.lineTo(lx + 18, beamH);
+            ctx.lineTo(cx + 180, h * 0.78);
+            ctx.lineTo(cx - 180, h * 0.78);
             ctx.closePath();
             ctx.fill();
         }
 
-        // Subtle deck stencil
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.07)';
-        ctx.font = '700 13px "JetBrains Mono", monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText('DECK 04 // CATAPULT READY', cx, h * 0.77);
+        // 4. Determine Center Launch Pad Anchor Inside Open Stage
+        let padCenterY = h * 0.57;
+        const spacerEl = document.querySelector('.ff-hero-spacer');
+        if (spacerEl && activeLobbyTab === 'lobby') {
+            const rect = spacerEl.getBoundingClientRect();
+            const cRect = canvas.getBoundingClientRect();
+            if (rect.height > 40) {
+                padCenterY = (rect.top - cRect.top) + rect.height * 0.56 + parallaxY * 6;
+            }
+        }
+        const padBaseY = Math.min(h * 0.84, padCenterY + Math.min(58, h * 0.085));
+
+        // 5. Mechanical Hangar Launch Turntable / Cradle
+        const padRadius = Math.max(96, Math.min(185, w * 0.19));
+        ctx.save();
+        ctx.translate(cx, padBaseY);
+        ctx.scale(1, 0.32);
+
+        // Outer steel apron
+        ctx.beginPath();
+        ctx.arc(0, 0, padRadius, 0, Math.PI * 2);
+        ctx.fillStyle = '#151e2e';
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+        ctx.stroke();
+
+        // Rotating amber caution ring
+        ctx.save();
+        ctx.rotate(previewTick * 0.35);
+        ctx.setLineDash([22, 14]);
+        ctx.beginPath();
+        ctx.arc(0, 0, padRadius * 0.84, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(245, 166, 35, 0.65)';
+        ctx.lineWidth = 3.5;
+        ctx.stroke();
         ctx.restore();
 
-        // Ambient hangar dust motes
+        // Inner hydraulic cradle ring
+        ctx.beginPath();
+        ctx.arc(0, 0, padRadius * 0.58, 0, Math.PI * 2);
+        ctx.fillStyle = '#0c121c';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = `${colors.primary}66`;
+        ctx.stroke();
+        ctx.restore();
+
+        // Contact shadow beneath parked aircraft
+        const shadowGrad = ctx.createRadialGradient(cx, padBaseY - 4, 8, cx, padBaseY - 4, padRadius * 0.72);
+        shadowGrad.addColorStop(0, 'rgba(0, 0, 0, 0.85)');
+        shadowGrad.addColorStop(0.65, 'rgba(0, 0, 0, 0.38)');
+        shadowGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.save();
+        ctx.translate(cx, padBaseY - 4);
+        ctx.scale(1.2, 0.34);
+        ctx.fillStyle = shadowGrad;
+        ctx.beginPath();
+        ctx.arc(0, 0, padRadius * 0.72, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Gentle hangar cooling vapor / steam wisps drifting across pad
         for (const sp of hangarDust) {
             sp.x += sp.vx * 0.016;
-            sp.y += sp.vy * 0.016;
-            if (sp.y < 0) {
-                sp.y = 0.85;
+            sp.y += sp.vy * 0.012;
+            if (sp.y < 0.15) {
+                sp.y = 0.82;
                 sp.x = Math.random();
             }
             if (sp.x < 0) sp.x = 1;
             if (sp.x > 1) sp.x = 0;
-            ctx.fillStyle = 'rgba(226, 232, 240, 0.55)';
-            ctx.globalAlpha = sp.alpha;
+            ctx.fillStyle = 'rgba(203, 213, 225, 0.4)';
+            ctx.globalAlpha = sp.alpha * 0.7;
             ctx.beginPath();
             ctx.arc(sp.x * w, sp.y * h, sp.r, 0, Math.PI * 2);
             ctx.fill();
         }
         ctx.globalAlpha = 1;
 
-        // 3. Grounded Contact Shadow & Thrust Reflection on Deck
-        let jetCenterY = h * 0.48 + Math.sin(previewTick * 1.5) * 6 + parallaxY * 10;
-        const spacerEl = document.querySelector('.ff-hero-spacer');
-        if (spacerEl && activeLobbyTab === 'lobby') {
-            const rect = spacerEl.getBoundingClientRect();
-            const cRect = canvas.getBoundingClientRect();
-            if (rect.height > 40) {
-                jetCenterY = (rect.top - cRect.top) + rect.height * 0.5 + Math.sin(previewTick * 1.5) * 5 + parallaxY * 8;
-            }
-        }
-        const deckShadowY = Math.min(h * 0.85, jetCenterY + h * 0.17);
-
-        const shadowGrad = ctx.createRadialGradient(cx, deckShadowY, 8, cx, deckShadowY, 190);
-        shadowGrad.addColorStop(0, 'rgba(0, 0, 0, 0.68)');
-        shadowGrad.addColorStop(0.55, 'rgba(0, 0, 0, 0.25)');
-        shadowGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        // 6. Grounded 3/4-Perspective Parked Sky Viper Interceptor (Idle Standby)
+        const scaleFactor = Math.max(2.9, Math.min(4.9, Math.min(w, h) / 140));
+        const jetY = padBaseY - 12 * scaleFactor * 0.45;
         ctx.save();
-        ctx.translate(cx, deckShadowY);
-        ctx.scale(1.6, 0.34);
-        ctx.fillStyle = shadowGrad;
-        ctx.beginPath();
-        ctx.arc(0, 0, 140, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-
-        // Engine reflection tint on deck
-        const engFloorGrad = ctx.createRadialGradient(cx - 85, deckShadowY, 4, cx - 85, deckShadowY, 95);
-        engFloorGrad.addColorStop(0, `${colors.primary}2b`);
-        engFloorGrad.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = engFloorGrad;
-        ctx.fillRect(cx - 200, deckShadowY - 40, 220, 80);
-
-        // 4. Detailed Multi-Part Viper Interceptor
-        const scaleFactor = Math.max(2.7, Math.min(4.8, Math.min(w, h) / 145));
-        ctx.save();
-        ctx.translate(cx, jetCenterY);
+        ctx.translate(cx, jetY);
 
         if (hasShield) {
             ctx.beginPath();
-            ctx.arc(0, 0, 32 * scaleFactor, -0.75, 0.75);
-            ctx.strokeStyle = `rgba(98, 216, 248, ${0.42 + Math.sin(previewTick * 3) * 0.2})`;
-            ctx.lineWidth = 2.5;
+            ctx.ellipse(0, 2, 26 * scaleFactor, 15 * scaleFactor, -0.1, 0, Math.PI * 2);
+            ctx.strokeStyle = `rgba(98, 216, 248, ${0.35 + Math.sin(previewTick * 2.5) * 0.15})`;
+            ctx.lineWidth = 2;
             ctx.stroke();
         }
 
-        ctx.rotate(-0.14 + Math.sin(previewTick * 0.9) * 0.045 + parallaxY * 0.06);
-        ctx.scale(scaleFactor, scaleFactor);
+        // Angled 3/4 parked stance on turntable (subtle camera tilt from mouse parallax)
+        ctx.scale(scaleFactor, scaleFactor * 0.72);
+        ctx.rotate(-0.36 + parallaxX * 0.08);
 
-        // Twin afterburner plumes
-        const flicker = Math.sin(previewTick * 16) * 3.5;
-        for (const ny of [-4.2, 4.2]) {
-            const pGrad = ctx.createLinearGradient(-13, ny, -36 - flicker, ny);
-            pGrad.addColorStop(0, '#ffffff');
-            pGrad.addColorStop(0.28, colors.primary);
-            pGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-            ctx.fillStyle = pGrad;
-            ctx.beginPath();
-            ctx.moveTo(-13, ny - 2.2);
-            ctx.lineTo(-34 - flicker, ny);
-            ctx.lineTo(-13, ny + 2.2);
-            ctx.closePath();
-            ctx.fill();
-        }
-
-        // Main Swept Delta Wings (darker gunmetal base + shaded edge)
-        const wingGrad = ctx.createLinearGradient(-15, -20, 12, 20);
-        wingGrad.addColorStop(0, '#475569');
-        wingGrad.addColorStop(0.5, '#cbd5e1');
-        wingGrad.addColorStop(1, '#334155');
-
+        // Hydraulic landing struts under hull
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
-        ctx.moveTo(10, 0);
-        ctx.lineTo(-9, -20);
-        ctx.lineTo(-13, -18);
+        ctx.moveTo(8, 1); ctx.lineTo(10, 6);
+        ctx.moveTo(-6, -6); ctx.lineTo(-7, 2);
+        ctx.moveTo(-6, 6); ctx.lineTo(-7, 13);
+        ctx.stroke();
+
+        // Swept main delta wings
+        const wingGrad = ctx.createLinearGradient(-16, -21, 12, 21);
+        wingGrad.addColorStop(0, '#3b495e');
+        wingGrad.addColorStop(0.5, '#cbd5e1');
+        wingGrad.addColorStop(1, '#2a3444');
+        ctx.beginPath();
+        ctx.moveTo(11, 0);
+        ctx.lineTo(-9, -21);
+        ctx.lineTo(-14, -19);
         ctx.lineTo(-10, -7);
         ctx.lineTo(-16, -9);
         ctx.lineTo(-14, 0);
         ctx.lineTo(-16, 9);
         ctx.lineTo(-10, 7);
-        ctx.lineTo(-13, 18);
-        ctx.lineTo(-9, 20);
+        ctx.lineTo(-14, 19);
+        ctx.lineTo(-9, 21);
         ctx.closePath();
         ctx.fillStyle = wingGrad;
         ctx.fill();
@@ -572,84 +607,87 @@
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
         ctx.stroke();
 
-        // Livery wing trim stripes
+        // Livery stripes
         ctx.strokeStyle = colors.primary;
-        ctx.lineWidth = 1.4;
+        ctx.lineWidth = 1.6;
         ctx.beginPath();
-        ctx.moveTo(2, -7);
-        ctx.lineTo(-9, -17.5);
-        ctx.moveTo(2, 7);
-        ctx.lineTo(-9, 17.5);
+        ctx.moveTo(2, -7); ctx.lineTo(-9, -18);
+        ctx.moveTo(2, 7); ctx.lineTo(-9, 18);
         ctx.stroke();
+
+        // Upgrade hardpoint indicators on wings (light up as upgrades increase)
+        if ((upgrades.flare_cooldown_lvl || 0) > 0 || (upgrades.emp_amp_lvl || 0) > 0) {
+            ctx.fillStyle = '#f5a623';
+            ctx.fillRect(-5, -13, 3.2, 1.8);
+            ctx.fillRect(-5, 11.2, 3.2, 1.8);
+        }
 
         // Forward canards
         ctx.fillStyle = '#94a3b8';
         ctx.beginPath();
-        ctx.moveTo(15, -2.5);
-        ctx.lineTo(7, -8.5);
-        ctx.lineTo(5, -3);
-        ctx.closePath();
+        ctx.moveTo(16, -2.5); ctx.lineTo(7, -9); ctx.lineTo(5, -3); ctx.closePath();
         ctx.fill();
         ctx.beginPath();
-        ctx.moveTo(15, 2.5);
-        ctx.lineTo(7, 8.5);
-        ctx.lineTo(5, 3);
-        ctx.closePath();
+        ctx.moveTo(16, 2.5); ctx.lineTo(7, 9); ctx.lineTo(5, 3); ctx.closePath();
         ctx.fill();
 
         // Central fuselage spine
-        const hullGrad = ctx.createLinearGradient(-16, -5, 24, 5);
-        hullGrad.addColorStop(0, '#64748b');
-        hullGrad.addColorStop(0.45, colors.accent);
+        const hullGrad = ctx.createLinearGradient(-16, -5, 25, 5);
+        hullGrad.addColorStop(0, '#475569');
+        hullGrad.addColorStop(0.5, colors.accent);
         hullGrad.addColorStop(1, '#94a3b8');
         ctx.beginPath();
-        ctx.moveTo(24, 0);
+        ctx.moveTo(25, 0);
         ctx.lineTo(12, -4.5);
-        ctx.lineTo(-14, -5.5);
-        ctx.lineTo(-13, 5.5);
+        ctx.lineTo(-14, -5.8);
+        ctx.lineTo(-13, 5.8);
         ctx.lineTo(12, 4.5);
         ctx.closePath();
         ctx.fillStyle = hullGrad;
         ctx.fill();
 
-        // Twin engine exhaust cowlings
-        ctx.fillStyle = '#1e293b';
-        ctx.fillRect(-15.5, -5.8, 3, 3.2);
-        ctx.fillRect(-15.5, 2.6, 3, 3.2);
+        // Standby engine nozzles (idle warm glow, NOT blasting flight flame)
+        const idleGlow = 0.45 + Math.sin(previewTick * 3) * 0.2 + ((upgrades.thruster_lvl || 0) * 0.08);
+        for (const ny of [-4.2, 4.2]) {
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(-16, ny - 1.6, 3.2, 3.2);
+            ctx.fillStyle = colors.primary;
+            ctx.globalAlpha = Math.min(1, idleGlow);
+            ctx.beginPath();
+            ctx.arc(-16, ny, 1.3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.globalAlpha = 1;
+        }
 
-        // Cockpit glass canopy + specular sheen
-        const glassGrad = ctx.createLinearGradient(0, -2.8, 12, 2.8);
+        // Closed glass cockpit canopy + reflection
+        const glassGrad = ctx.createLinearGradient(0, -3, 13, 3);
         glassGrad.addColorStop(0, '#0f172a');
         glassGrad.addColorStop(0.55, colors.primary);
         glassGrad.addColorStop(1, '#e0f2fe');
         ctx.beginPath();
-        ctx.ellipse(6.5, 0, 7.2, 2.5, 0, 0, Math.PI * 2);
+        ctx.ellipse(6.8, 0, 7.5, 2.6, 0, 0, Math.PI * 2);
         ctx.fillStyle = glassGrad;
         ctx.fill();
 
         ctx.beginPath();
-        ctx.ellipse(7.5, -0.8, 3.6, 0.7, -0.1, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+        ctx.ellipse(7.8, -0.8, 3.8, 0.75, -0.1, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
         ctx.fill();
 
-        // Navigation wingtip strobes (Port Red / Starboard Green)
-        const strobe = Math.sin(previewTick * 6) > 0.7 ? 1 : 0.35;
+        // Wingtip standby beacons
+        const strobe = Math.sin(previewTick * 4) > 0.75 ? 1 : 0.35;
         ctx.globalAlpha = strobe;
         ctx.fillStyle = '#ff2a55';
-        ctx.beginPath();
-        ctx.arc(-10.5, -19, 1.1, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.beginPath(); ctx.arc(-11, -20, 1.15, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#00e676';
-        ctx.beginPath();
-        ctx.arc(-10.5, 19, 1.1, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.beginPath(); ctx.arc(-11, 20, 1.15, 0, Math.PI * 2); ctx.fill();
         ctx.globalAlpha = 1;
 
         ctx.restore();
 
-        // Subtle dim layer when a drawer tab is active
+        // Dim background cleanly when opening Upgrades/Armory/Profile drawers
         if (activeLobbyTab !== 'lobby') {
-            ctx.fillStyle = 'rgba(5, 8, 14, 0.45)';
+            ctx.fillStyle = 'rgba(5, 8, 14, 0.56)';
             ctx.fillRect(0, 0, w, h);
         }
 
@@ -804,7 +842,7 @@
             applyProfile(profile);
             hangarOverlay.classList.remove('hidden');
             switchTab('lobby');
-            setToast(`Welcome to Combat Lobby, ${profile.callsign}.`);
+            setToast('Ready for launch.');
             if (!previewRaf) {
                 previewRaf = requestAnimationFrame(drawPreviewJet);
             }

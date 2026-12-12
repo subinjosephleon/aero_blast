@@ -157,7 +157,6 @@
                             <div id="lobby-best-score" class="val">0</div>
                         </div>
                     </div>
-                    <div id="hangar-sec-pill" class="sec-pill">VERIFIED</div>
                     <button type="button" id="btn-hangar-logout" class="icon-btn danger">Sign Out</button>
                 </div>
             </header>
@@ -204,8 +203,8 @@
                     <button type="button" class="ff-rail-btn" data-tab="security">
                         <svg class="rail-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 3L19 6V12C19 16.5 16 19.5 12 21C8 19.5 5 16.5 5 12V6L12 3Z"/></svg>
                         <span class="rail-copy">
-                            <span class="rail-title">Security</span>
-                            <span class="rail-sub">Access Key</span>
+                            <span class="rail-title">Account</span>
+                            <span class="rail-sub">Password</span>
                         </span>
                     </button>
                 </aside>
@@ -309,7 +308,7 @@
                             </div>
 
                             <div class="panel-card">
-                                <div class="panel-title"><span>Verified Combat Telemetry</span></div>
+                                <div class="panel-title"><span>Combat Record</span></div>
                                 <div class="debrief-grid" style="margin-top:0;">
                                     <div class="debrief-stat">
                                         <div class="hud-label">Best Score</div>
@@ -329,7 +328,7 @@
                                     </div>
                                 </div>
                                 <p class="modal-subtitle" style="text-align:left;">
-                                    Every sortie receives a unique cryptographic run token from the VEXA backend. Scores, survival times, Credits, and XP are verified server-side.
+                                    Your pilot rank, credits, upgrades, and best runs are saved to your account after every sortie.
                                 </p>
                             </div>
                         </div>
@@ -352,7 +351,7 @@
                             </div>
 
                             <div class="panel-card">
-                                <div class="panel-title"><span>Recent Verified Sorties</span></div>
+                                <div class="panel-title"><span>Recent Sorties</span></div>
                                 <table class="data-table">
                                     <thead>
                                         <tr><th>Score</th><th>Time</th><th>Kills/NM</th><th>Credits</th><th>XP</th></tr>
@@ -393,19 +392,19 @@
                             </div>
 
                             <div class="panel-card">
-                                <div class="panel-title"><span>Active Security Controls</span></div>
+                                <div class="panel-title"><span>Account Status</span></div>
                                 <div class="intel-grid" style="grid-template-columns:1fr; margin:0;">
                                     <div class="intel-item">
-                                        <strong>Auth Provider</strong>
+                                        <strong>Sign-In Method</strong>
                                         <span id="sec-provider-badge">LOCAL</span>
                                     </div>
                                     <div class="intel-item power">
-                                        <strong>Session &amp; CSRF Shield</strong>
-                                        HttpOnly SameSite=Lax cookie + SHA-256 token hashing + constant-time X-CSRF-Token validation on every mutation.
+                                        <strong>Pilot Progress Sync</strong>
+                                        Upgrades, liveries, and leaderboard scores stay synced with your account.
                                     </div>
                                     <div class="intel-item bonus">
-                                        <strong>Credential &amp; Brute-Force Protection</strong>
-                                        PBKDF2-HMAC-SHA256 (600,000 iterations, random 16-byte salt) + automatic IP/Callsign lockout after 5 failed attempts.
+                                        <strong>Account Protection</strong>
+                                        Encrypted password login with automatic lockout after repeated wrong attempts.
                                     </div>
                                 </div>
                             </div>
@@ -457,8 +456,7 @@
 
             <!-- BOTTOM STATUS TICKER -->
             <footer class="ff-bottombar">
-                <div id="hangar-toast" role="status" aria-live="polite">Flight deck ready.</div>
-                <div class="ff-server-note">CARRIER DECK 04 · ANTI-CHEAT ACTIVE</div>
+                <div id="hangar-toast" role="status" aria-live="polite">Ready for launch.</div>
             </footer>
         </div>
     </div>
@@ -603,7 +601,7 @@
                 </div>
 
                 <div class="debrief-stat" style="margin-bottom:16px;">
-                    <div class="hud-label">Verified Server Rewards</div>
+                    <div class="hud-label">Mission Rewards</div>
                     <div id="final-rewards" class="val emerald">+0 CR / +0 XP</div>
                 </div>
 
