@@ -18,12 +18,13 @@
         'stealth-violet': { primary: '#b84dff', accent: '#f1dcff' },
     };
 
-    const pedestalSparks = Array.from({ length: 28 }, () => ({
-        x: Math.random() * 640,
-        y: Math.random() * 360,
-        r: Math.random() * 2 + 0.8,
-        vy: 14 + Math.random() * 26,
-        alpha: Math.random() * 0.55 + 0.2,
+    const hangarDust = Array.from({ length: 42 }, () => ({
+        x: Math.random(),
+        y: Math.random(),
+        r: Math.random() * 1.6 + 0.6,
+        vx: (Math.random() - 0.5) * 0.018,
+        vy: -(0.008 + Math.random() * 0.02),
+        alpha: Math.random() * 0.35 + 0.1,
     }));
 
     let catalog = null;
@@ -33,6 +34,11 @@
     let previewTick = 0;
     let previewRaf = null;
     let quickStatKey = null;
+    let activeLobbyTab = 'lobby';
+    let parallaxX = 0;
+    let parallaxY = 0;
+    let targetParallaxX = 0;
+    let targetParallaxY = 0;
 
     const hangarOverlay = document.getElementById('hangar-overlay');
     const toastEl = document.getElementById('hangar-toast');
@@ -60,7 +66,7 @@
 
     function updateHeaderAndLobbyMeta(profile) {
         document.getElementById('hangar-callsign').textContent = profile.callsign;
-        document.getElementById('hangar-rank-pill').textContent = `LV ${profile.level} // ${profile.rank}`;
+        document.getElementById('hangar-rank-pill').textContent = `LV ${profile.level} · ${profile.rank}`;
         document.getElementById('hangar-credits').textContent = `${profile.credits.toLocaleString()} CR`;
         document.getElementById('lobby-best-score').textContent = profile.high_score.toLocaleString();
 
@@ -77,16 +83,16 @@
                 : profile.auth_provider === 'guest'
                   ? 'GUEST'
                   : 'VERIFIED';
-        document.getElementById('hangar-sec-pill').textContent = `SECURED // ${providerLabel}`;
+        document.getElementById('hangar-sec-pill').textContent = providerLabel;
 
         const skinMeta = catalog && catalog.skins && catalog.skins[profile.ship_skin];
         const skinName = skinMeta ? skinMeta.name.toUpperCase() : profile.ship_skin.toUpperCase();
-        document.getElementById('lobby-skin-tag').textContent = `LIVERY: ${skinName}`;
-        document.getElementById('lobby-bio-quote').textContent = `"${profile.bio || 'Ready for intercept.'}"`;
+        document.getElementById('lobby-skin-tag').textContent = skinName;
+        document.getElementById('lobby-bio-quote').textContent = profile.bio || 'Ready for intercept.';
 
         document.getElementById('lobby-region-badge').textContent = (profile.server_region || 'asia').toUpperCase();
         document.getElementById('lobby-squad-callsign').textContent = profile.callsign;
-        document.getElementById('lobby-squad-rank').textContent = `LV ${profile.level} // ${profile.rank}`;
+        document.getElementById('lobby-squad-rank').textContent = `LV ${profile.level} · ${profile.rank}`;
 
         document.querySelectorAll('#lobby-mode-pills .ff-mode-pill').forEach((btn) => {
             btn.classList.toggle('active', btn.dataset.mode === (profile.control_mode || 'auto'));
@@ -343,132 +349,309 @@
             previewRaf = null;
             return;
         }
-        const ctx = canvas.getContext('2d');
-        const w = canvas.width;
-        const h = canvas.height;
-        previewTick += 0.025;
 
-        ctx.clearRect(0, 0, w, h);
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const cssW = canvas.clientWidth || window.innerWidth;
+        const cssH = canvas.clientHeight || window.innerHeight;
+        const targetW = Math.floor(cssW * dpr);
+        const targetH = Math.floor(cssH * dpr);
+        if (canvas.width !== targetW || canvas.height !== targetH) {
+            canvas.width = targetW;
+            canvas.height = targetH;
+        }
+
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const w = cssW;
+        const h = cssH;
+        previewTick += 0.02;
+
+        parallaxX += (targetParallaxX - parallaxX) * 0.08;
+        parallaxY += (targetParallaxY - parallaxY) * 0.08;
 
         const skinId = currentProfile ? currentProfile.ship_skin : 'viper-cyan';
         const colors = SKIN_COLORS[skinId] || SKIN_COLORS['viper-cyan'];
         const hasShield = currentProfile && currentProfile.combat_stats.starting_shield;
 
-        const cx = w * 0.5;
-        const pedY = h * 0.78;
-        const jetY = h * 0.44 + Math.sin(previewTick * 1.8) * 7;
+        // 1. Atmospheric Carrier Hangar Sky / Steel Backdrop
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, h);
+        skyGrad.addColorStop(0, '#09101b');
+        skyGrad.addColorStop(0.55, '#111b2c');
+        skyGrad.addColorStop(0.57, '#0a0f18');
+        skyGrad.addColorStop(1, '#06090f');
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, w, h);
 
-        // Vertical spotlight cone from pedestal
-        const beamGrad = ctx.createLinearGradient(cx, pedY, cx, 20);
-        beamGrad.addColorStop(0, `${colors.primary}38`);
-        beamGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        ctx.fillStyle = beamGrad;
+        const horizonY = h * 0.56;
+        const cx = w * 0.5 + parallaxX * 14;
+
+        // Warm hangar floodlight from upper-left & cool twilight rim from right
+        const warmSpot = ctx.createRadialGradient(w * 0.34, h * 0.14, 10, w * 0.38, h * 0.32, w * 0.52);
+        warmSpot.addColorStop(0, 'rgba(245, 166, 35, 0.14)');
+        warmSpot.addColorStop(1, 'rgba(245, 166, 35, 0)');
+        ctx.fillStyle = warmSpot;
+        ctx.fillRect(0, 0, w, h);
+
+        const coolRim = ctx.createRadialGradient(w * 0.72, h * 0.25, 10, w * 0.65, h * 0.4, w * 0.48);
+        coolRim.addColorStop(0, `${colors.primary}1a`);
+        coolRim.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = coolRim;
+        ctx.fillRect(0, 0, w, h);
+
+        // Hangar ceiling structural ribs
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.035)';
+        ctx.lineWidth = 2;
+        for (let i = -3; i <= 3; i++) {
+            const topX = w * 0.5 + i * (w * 0.17) + parallaxX * 6;
+            const botX = w * 0.5 + i * (w * 0.1) + parallaxX * 2;
+            ctx.beginPath();
+            ctx.moveTo(topX, 0);
+            ctx.lineTo(botX, horizonY);
+            ctx.stroke();
+        }
+
+        // Horizon glow line
+        const hGlow = ctx.createLinearGradient(0, horizonY - 2, 0, horizonY + 4);
+        hGlow.addColorStop(0, 'rgba(255,255,255,0)');
+        hGlow.addColorStop(0.5, 'rgba(148, 163, 184, 0.24)');
+        hGlow.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = hGlow;
+        ctx.fillRect(0, horizonY - 2, w, 6);
+
+        // 2. Perspective Carrier Deck Floor
+        ctx.save();
         ctx.beginPath();
-        ctx.moveTo(cx - 125, pedY);
-        ctx.lineTo(cx - 190, 20);
-        ctx.lineTo(cx + 190, 20);
-        ctx.lineTo(cx + 125, pedY);
-        ctx.closePath();
-        ctx.fill();
+        ctx.rect(0, horizonY, w, h - horizonY);
+        ctx.clip();
 
-        // Floating lobby embers
-        for (const sp of pedestalSparks) {
-            sp.y -= sp.vy * 0.016;
-            if (sp.y < 10) {
-                sp.y = pedY;
-                sp.x = cx + (Math.random() - 0.5) * 320;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.045)';
+        ctx.lineWidth = 1;
+        for (let i = -8; i <= 8; i++) {
+            ctx.beginPath();
+            ctx.moveTo(w * 0.5 + i * 36 + parallaxX * 3, horizonY);
+            ctx.lineTo(w * 0.5 + i * 260 + parallaxX * 18, h);
+            ctx.stroke();
+        }
+        for (let row = 1; row <= 6; row++) {
+            const t = Math.pow(row / 6, 1.85);
+            const y = horizonY + t * (h - horizonY);
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.lineTo(w, y);
+            ctx.stroke();
+        }
+
+        // Subtle painted runway centerline dashes
+        ctx.fillStyle = 'rgba(245, 166, 35, 0.22)';
+        for (let d = 0; d < 4; d++) {
+            const t1 = 0.14 + d * 0.22;
+            const t2 = t1 + 0.09;
+            const y1 = horizonY + t1 * (h - horizonY);
+            const y2 = horizonY + t2 * (h - horizonY);
+            const hw1 = 3 + t1 * 8;
+            const hw2 = 3 + t2 * 8;
+            ctx.beginPath();
+            ctx.moveTo(cx - hw1, y1);
+            ctx.lineTo(cx + hw1, y1);
+            ctx.lineTo(cx + hw2, y2);
+            ctx.lineTo(cx - hw2, y2);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        // Subtle deck stencil
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.07)';
+        ctx.font = '700 13px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('DECK 04 // CATAPULT READY', cx, h * 0.77);
+        ctx.restore();
+
+        // Ambient hangar dust motes
+        for (const sp of hangarDust) {
+            sp.x += sp.vx * 0.016;
+            sp.y += sp.vy * 0.016;
+            if (sp.y < 0) {
+                sp.y = 0.85;
+                sp.x = Math.random();
             }
-            ctx.fillStyle = colors.primary;
+            if (sp.x < 0) sp.x = 1;
+            if (sp.x > 1) sp.x = 0;
+            ctx.fillStyle = 'rgba(226, 232, 240, 0.55)';
             ctx.globalAlpha = sp.alpha;
             ctx.beginPath();
-            ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
+            ctx.arc(sp.x * w, sp.y * h, sp.r, 0, Math.PI * 2);
             ctx.fill();
         }
         ctx.globalAlpha = 1;
 
-        // 3D-perspective holographic turntable pedestal
-        ctx.save();
-        ctx.translate(cx, pedY);
-        ctx.scale(1, 0.3);
+        // 3. Grounded Contact Shadow & Thrust Reflection on Deck
+        let jetCenterY = h * 0.48 + Math.sin(previewTick * 1.5) * 6 + parallaxY * 10;
+        const spacerEl = document.querySelector('.ff-hero-spacer');
+        if (spacerEl && activeLobbyTab === 'lobby') {
+            const rect = spacerEl.getBoundingClientRect();
+            const cRect = canvas.getBoundingClientRect();
+            if (rect.height > 40) {
+                jetCenterY = (rect.top - cRect.top) + rect.height * 0.5 + Math.sin(previewTick * 1.5) * 5 + parallaxY * 8;
+            }
+        }
+        const deckShadowY = Math.min(h * 0.85, jetCenterY + h * 0.17);
 
+        const shadowGrad = ctx.createRadialGradient(cx, deckShadowY, 8, cx, deckShadowY, 190);
+        shadowGrad.addColorStop(0, 'rgba(0, 0, 0, 0.68)');
+        shadowGrad.addColorStop(0.55, 'rgba(0, 0, 0, 0.25)');
+        shadowGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.save();
+        ctx.translate(cx, deckShadowY);
+        ctx.scale(1.6, 0.34);
+        ctx.fillStyle = shadowGrad;
         ctx.beginPath();
-        ctx.arc(0, 0, 155, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(8, 22, 46, 0.85)';
+        ctx.arc(0, 0, 140, 0, Math.PI * 2);
         ctx.fill();
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = colors.primary;
-        ctx.stroke();
-
-        // Rotating dashed inner radar ring
-        ctx.save();
-        ctx.rotate(previewTick * 0.9);
-        ctx.setLineDash([18, 12]);
-        ctx.beginPath();
-        ctx.arc(0, 0, 122, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(255, 170, 0, 0.75)';
-        ctx.lineWidth = 2.5;
-        ctx.stroke();
         ctx.restore();
 
-        ctx.beginPath();
-        ctx.arc(0, 0, 76, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(0, 240, 255, 0.35)';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        ctx.restore();
+        // Engine reflection tint on deck
+        const engFloorGrad = ctx.createRadialGradient(cx - 85, deckShadowY, 4, cx - 85, deckShadowY, 95);
+        engFloorGrad.addColorStop(0, `${colors.primary}2b`);
+        engFloorGrad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = engFloorGrad;
+        ctx.fillRect(cx - 200, deckShadowY - 40, 220, 80);
 
-        // Hero Viper Aircraft floating above pedestal
+        // 4. Detailed Multi-Part Viper Interceptor
+        const scaleFactor = Math.max(2.7, Math.min(4.8, Math.min(w, h) / 145));
         ctx.save();
-        ctx.translate(cx, jetY);
+        ctx.translate(cx, jetCenterY);
 
         if (hasShield) {
             ctx.beginPath();
-            ctx.arc(0, 0, 96, 0, Math.PI * 2);
-            ctx.fillStyle = 'rgba(0, 240, 255, 0.08)';
-            ctx.fill();
-            ctx.strokeStyle = `rgba(0, 240, 255, ${0.48 + Math.sin(previewTick * 3.5) * 0.25})`;
+            ctx.arc(0, 0, 32 * scaleFactor, -0.75, 0.75);
+            ctx.strokeStyle = `rgba(98, 216, 248, ${0.42 + Math.sin(previewTick * 3) * 0.2})`;
             ctx.lineWidth = 2.5;
             ctx.stroke();
         }
 
-        ctx.rotate(-0.18 + Math.sin(previewTick * 1.1) * 0.09);
-        ctx.scale(3.6, 3.6);
+        ctx.rotate(-0.14 + Math.sin(previewTick * 0.9) * 0.045 + parallaxY * 0.06);
+        ctx.scale(scaleFactor, scaleFactor);
 
-        // Twin-tone afterburner plume
-        const flameLen = 22 + Math.sin(previewTick * 14) * 6;
+        // Twin afterburner plumes
+        const flicker = Math.sin(previewTick * 16) * 3.5;
+        for (const ny of [-4.2, 4.2]) {
+            const pGrad = ctx.createLinearGradient(-13, ny, -36 - flicker, ny);
+            pGrad.addColorStop(0, '#ffffff');
+            pGrad.addColorStop(0.28, colors.primary);
+            pGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.fillStyle = pGrad;
+            ctx.beginPath();
+            ctx.moveTo(-13, ny - 2.2);
+            ctx.lineTo(-34 - flicker, ny);
+            ctx.lineTo(-13, ny + 2.2);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        // Main Swept Delta Wings (darker gunmetal base + shaded edge)
+        const wingGrad = ctx.createLinearGradient(-15, -20, 12, 20);
+        wingGrad.addColorStop(0, '#475569');
+        wingGrad.addColorStop(0.5, '#cbd5e1');
+        wingGrad.addColorStop(1, '#334155');
+
         ctx.beginPath();
-        ctx.moveTo(-12, -4.5);
-        ctx.lineTo(-12 - flameLen, 0);
-        ctx.lineTo(-12, 4.5);
+        ctx.moveTo(10, 0);
+        ctx.lineTo(-9, -20);
+        ctx.lineTo(-13, -18);
+        ctx.lineTo(-10, -7);
+        ctx.lineTo(-16, -9);
+        ctx.lineTo(-14, 0);
+        ctx.lineTo(-16, 9);
+        ctx.lineTo(-10, 7);
+        ctx.lineTo(-13, 18);
+        ctx.lineTo(-9, 20);
         ctx.closePath();
-        ctx.fillStyle = colors.primary;
-        ctx.globalAlpha = 0.78;
+        ctx.fillStyle = wingGrad;
+        ctx.fill();
+        ctx.lineWidth = 0.7;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+        ctx.stroke();
+
+        // Livery wing trim stripes
+        ctx.strokeStyle = colors.primary;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(2, -7);
+        ctx.lineTo(-9, -17.5);
+        ctx.moveTo(2, 7);
+        ctx.lineTo(-9, 17.5);
+        ctx.stroke();
+
+        // Forward canards
+        ctx.fillStyle = '#94a3b8';
+        ctx.beginPath();
+        ctx.moveTo(15, -2.5);
+        ctx.lineTo(7, -8.5);
+        ctx.lineTo(5, -3);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(15, 2.5);
+        ctx.lineTo(7, 8.5);
+        ctx.lineTo(5, 3);
+        ctx.closePath();
+        ctx.fill();
+
+        // Central fuselage spine
+        const hullGrad = ctx.createLinearGradient(-16, -5, 24, 5);
+        hullGrad.addColorStop(0, '#64748b');
+        hullGrad.addColorStop(0.45, colors.accent);
+        hullGrad.addColorStop(1, '#94a3b8');
+        ctx.beginPath();
+        ctx.moveTo(24, 0);
+        ctx.lineTo(12, -4.5);
+        ctx.lineTo(-14, -5.5);
+        ctx.lineTo(-13, 5.5);
+        ctx.lineTo(12, 4.5);
+        ctx.closePath();
+        ctx.fillStyle = hullGrad;
+        ctx.fill();
+
+        // Twin engine exhaust cowlings
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(-15.5, -5.8, 3, 3.2);
+        ctx.fillRect(-15.5, 2.6, 3, 3.2);
+
+        // Cockpit glass canopy + specular sheen
+        const glassGrad = ctx.createLinearGradient(0, -2.8, 12, 2.8);
+        glassGrad.addColorStop(0, '#0f172a');
+        glassGrad.addColorStop(0.55, colors.primary);
+        glassGrad.addColorStop(1, '#e0f2fe');
+        ctx.beginPath();
+        ctx.ellipse(6.5, 0, 7.2, 2.5, 0, 0, Math.PI * 2);
+        ctx.fillStyle = glassGrad;
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.ellipse(7.5, -0.8, 3.6, 0.7, -0.1, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+        ctx.fill();
+
+        // Navigation wingtip strobes (Port Red / Starboard Green)
+        const strobe = Math.sin(previewTick * 6) > 0.7 ? 1 : 0.35;
+        ctx.globalAlpha = strobe;
+        ctx.fillStyle = '#ff2a55';
+        ctx.beginPath();
+        ctx.arc(-10.5, -19, 1.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#00e676';
+        ctx.beginPath();
+        ctx.arc(-10.5, 19, 1.1, 0, Math.PI * 2);
         ctx.fill();
         ctx.globalAlpha = 1;
 
-        ctx.shadowColor = colors.primary;
-        ctx.shadowBlur = 18;
-        ctx.beginPath();
-        ctx.moveTo(20, 0);
-        ctx.lineTo(-8, -14);
-        ctx.lineTo(-4, -5);
-        ctx.lineTo(-15, -8);
-        ctx.lineTo(-12, 0);
-        ctx.lineTo(-15, 8);
-        ctx.lineTo(-4, 5);
-        ctx.lineTo(-8, 14);
-        ctx.closePath();
-        ctx.fillStyle = colors.accent;
-        ctx.fill();
-        ctx.lineWidth = 1.6;
-        ctx.strokeStyle = colors.primary;
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.ellipse(4, 0, 6.5, 2.8, 0, 0, Math.PI * 2);
-        ctx.fillStyle = colors.primary;
-        ctx.fill();
         ctx.restore();
+
+        // Subtle dim layer when a drawer tab is active
+        if (activeLobbyTab !== 'lobby') {
+            ctx.fillStyle = 'rgba(5, 8, 14, 0.45)';
+            ctx.fillRect(0, 0, w, h);
+        }
 
         previewRaf = requestAnimationFrame(drawPreviewJet);
     }
@@ -485,6 +668,7 @@
     }
 
     function switchTab(tabName) {
+        activeLobbyTab = tabName;
         document.querySelectorAll('.ff-rail-btn').forEach((btn) => {
             btn.classList.toggle('active', btn.dataset.tab === tabName);
         });
@@ -497,6 +681,11 @@
     }
 
     function bindEvents() {
+        hangarOverlay.addEventListener('mousemove', (e) => {
+            targetParallaxX = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
+            targetParallaxY = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
+        });
+
         document.querySelectorAll('.ff-rail-btn').forEach((btn) => {
             btn.addEventListener('click', () => switchTab(btn.dataset.tab));
         });

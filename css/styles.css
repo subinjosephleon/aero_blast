@@ -435,26 +435,45 @@ input, textarea, select {
 }
 .g-cancel:hover { color: #202124; }
 
-/* ================= 3. FREE FIRE STYLE PRE-GAME COMBAT LOBBY ================= */
+/* ================= 3. HUMANIZED TACTICAL FLIGHT DECK LOBBY ================= */
 #hangar-overlay {
     position: fixed;
     inset: 0;
     z-index: 50;
-    background:
-        radial-gradient(ellipse at 50% 42%, rgba(0, 180, 255, 0.16) 0%, rgba(10, 18, 36, 0.55) 45%, rgba(4, 7, 16, 0.88) 100%);
-    backdrop-filter: blur(3px);
+    background: #070b12;
     display: flex;
     flex-direction: column;
     overflow: hidden;
 }
 
-.ff-lobby {
+#hangar-jet-canvas {
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
-    padding: 14px 20px 12px;
+    z-index: 0;
+    display: block;
+}
+
+.lobby-vignette {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background:
+        radial-gradient(ellipse 68% 58% at 50% 48%, rgba(7, 11, 18, 0) 35%, rgba(5, 8, 14, 0.72) 100%),
+        linear-gradient(180deg, rgba(6, 10, 17, 0.72) 0%, rgba(6, 10, 17, 0) 20%, rgba(6, 10, 17, 0) 78%, rgba(5, 8, 14, 0.85) 100%);
+}
+
+.ff-lobby {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    height: 100%;
+    padding: 18px 26px 14px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 14px;
 }
 
 .ff-topbar {
@@ -469,38 +488,39 @@ input, textarea, select {
     display: flex;
     align-items: center;
     gap: 12px;
-    background: linear-gradient(135deg, rgba(10, 20, 40, 0.92), rgba(7, 13, 26, 0.85));
-    border: 1px solid rgba(0, 240, 255, 0.38);
-    border-left: 4px solid var(--amber);
-    padding: 8px 16px 8px 10px;
-    clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+    background: rgba(13, 19, 30, 0.78);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-left: 3px solid #f5a623;
+    border-radius: 6px;
+    padding: 7px 16px 7px 9px;
     cursor: pointer;
     text-align: left;
-    transition: border-color 0.15s, transform 0.15s;
+    transition: background 0.16s, border-color 0.16s;
 }
 .ff-profile-chip:hover {
-    border-color: var(--cyan);
-    transform: translateY(-1px);
+    background: rgba(20, 28, 43, 0.88);
+    border-color: rgba(255, 255, 255, 0.22);
 }
 
 .emblem-badge {
-    width: 44px;
-    height: 44px;
-    border-radius: 8px;
-    background: rgba(0, 240, 255, 0.1);
-    border: 1px solid rgba(0, 240, 255, 0.45);
+    width: 40px;
+    height: 40px;
+    border-radius: 5px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.12);
     display: flex;
     align-items: center;
     justify-content: center;
-    color: var(--cyan);
+    color: #e2e8f0;
     flex-shrink: 0;
 }
 
 .pilot-meta h2 {
-    font-size: 18px;
+    font-size: 17px;
     font-weight: 700;
-    letter-spacing: 1px;
-    color: #fff;
+    letter-spacing: 0.8px;
+    color: #f8fafc;
     display: flex;
     align-items: center;
     gap: 8px;
@@ -510,11 +530,10 @@ input, textarea, select {
     font-family: 'JetBrains Mono', monospace;
     font-size: 10px;
     font-weight: 700;
-    padding: 2px 8px;
-    border-radius: 4px;
-    background: rgba(255, 170, 0, 0.16);
-    border: 1px solid rgba(255, 170, 0, 0.45);
-    color: var(--amber);
+    padding: 2px 7px;
+    border-radius: 3px;
+    background: rgba(245, 166, 35, 0.14);
+    color: #f5a623;
 }
 
 .xp-row {
@@ -523,14 +542,14 @@ input, textarea, select {
     gap: 8px;
     margin-top: 4px;
     font-family: 'JetBrains Mono', monospace;
-    font-size: 10.5px;
-    color: var(--text-muted);
+    font-size: 10px;
+    color: #94a3b8;
 }
 
 .xp-bar-bg {
-    width: 130px;
-    height: 5px;
-    border-radius: 99px;
+    width: 128px;
+    height: 4px;
+    border-radius: 2px;
     background: rgba(255, 255, 255, 0.12);
     overflow: hidden;
 }
@@ -538,128 +557,132 @@ input, textarea, select {
 .xp-bar-fill {
     height: 100%;
     width: 0%;
-    background: linear-gradient(90deg, var(--amber), var(--cyan));
+    background: linear-gradient(90deg, #f5a623, #ffd166);
     transition: width 0.25s ease;
 }
 
 .ff-top-right {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     flex-wrap: wrap;
 }
 
 .ff-pill {
     display: flex;
     align-items: center;
-    gap: 9px;
-    background: rgba(9, 16, 30, 0.88);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    border-radius: 8px;
-    padding: 6px 13px;
-}
-.ff-pill.credits {
-    border-color: rgba(255, 170, 0, 0.5);
-    background: linear-gradient(135deg, rgba(40, 26, 4, 0.72), rgba(12, 18, 32, 0.9));
-}
-.ff-pill.best {
-    border-color: rgba(0, 240, 255, 0.35);
+    gap: 8px;
+    background: rgba(13, 19, 30, 0.78);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 6px;
+    padding: 6px 12px;
 }
 .ff-pill-icon {
-    font-size: 17px;
-    color: var(--amber);
+    font-size: 14px;
+    color: #f5a623;
 }
 .ff-pill.best .ff-pill-icon {
-    color: var(--cyan);
+    color: #7dd3fc;
 }
 .ff-pill .lbl {
     font-size: 9px;
-    letter-spacing: 1.3px;
-    color: var(--text-muted);
+    letter-spacing: 1.2px;
+    color: #94a3b8;
     font-weight: 700;
 }
 .ff-pill .val {
     font-family: 'JetBrains Mono', monospace;
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 800;
-    color: #fff;
+    color: #f8fafc;
 }
 
 .sec-pill {
     font-family: 'JetBrains Mono', monospace;
-    font-size: 10.5px;
-    color: var(--emerald);
-    background: rgba(0, 230, 118, 0.1);
-    border: 1px solid rgba(0, 230, 118, 0.35);
+    font-size: 10px;
+    color: #86efac;
+    background: rgba(16, 185, 129, 0.1);
+    border: 1px solid rgba(16, 185, 129, 0.28);
     padding: 7px 10px;
-    border-radius: 8px;
+    border-radius: 6px;
 }
 
 .ff-main {
     flex: 1;
     min-height: 0;
     display: grid;
-    grid-template-columns: 184px 1fr 270px;
-    gap: 16px;
+    grid-template-columns: 196px 1fr 276px;
+    gap: 20px;
     align-items: stretch;
 }
 
-/* LEFT VERTICAL MENU RAIL */
+/* LEFT VERTICAL MENU RAIL (CLEAN TACTICAL LIST) */
 .ff-left-rail {
     display: flex;
     flex-direction: column;
     justify-content: center;
-    gap: 8px;
+    gap: 2px;
+    align-self: center;
+    background: rgba(11, 16, 26, 0.74);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 8px;
+    padding: 8px 0;
 }
 
 .ff-rail-btn {
     position: relative;
     display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 1px;
+    align-items: center;
+    gap: 12px;
     padding: 11px 16px;
-    background: linear-gradient(90deg, rgba(10, 19, 36, 0.92), rgba(10, 19, 36, 0.6));
-    border: 1px solid rgba(0, 240, 255, 0.2);
-    border-left: 3px solid rgba(0, 240, 255, 0.35);
-    clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
-    color: var(--text-main);
+    background: transparent;
+    border: none;
+    border-left: 3px solid transparent;
+    color: #94a3b8;
     cursor: pointer;
     text-align: left;
-    transition: all 0.16s ease;
+    transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
 }
 .ff-rail-btn:hover {
-    transform: translateX(4px);
-    border-color: var(--cyan);
-    background: linear-gradient(90deg, rgba(0, 240, 255, 0.16), rgba(10, 19, 36, 0.85));
+    color: #f8fafc;
+    background: rgba(255, 255, 255, 0.05);
 }
 .ff-rail-btn.active {
-    transform: translateX(6px);
-    border-color: var(--amber);
-    border-left: 4px solid var(--amber);
-    background: linear-gradient(90deg, rgba(255, 170, 0, 0.22), rgba(14, 24, 44, 0.92));
-    box-shadow: 0 6px 20px rgba(255, 170, 0, 0.18);
+    color: #ffffff;
+    border-left-color: #f5a623;
+    background: linear-gradient(90deg, rgba(245, 166, 35, 0.16) 0%, rgba(245, 166, 35, 0) 100%);
 }
 
-.rail-tag {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 9.5px;
-    color: var(--cyan);
+.rail-icon {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
     opacity: 0.75;
 }
-.ff-rail-btn.active .rail-tag {
-    color: var(--amber);
+.ff-rail-btn.active .rail-icon {
+    color: #f5a623;
     opacity: 1;
 }
+
+.rail-copy {
+    display: flex;
+    flex-direction: column;
+}
 .rail-title {
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 700;
-    letter-spacing: 1.4px;
-    color: #fff;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    line-height: 1.15;
 }
 .rail-sub {
-    font-size: 11px;
-    color: var(--text-muted);
+    font-size: 10.5px;
+    color: #64748b;
+}
+.ff-rail-btn.active .rail-sub {
+    color: #cbd5e1;
 }
 
 /* CENTER STAGE */
@@ -677,47 +700,76 @@ input, textarea, select {
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    gap: 10px;
+    justify-content: space-between;
     height: 100%;
+    padding: 6px 0 4px;
 }
 
 .ff-hero-banner {
-    text-align: center;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(11, 16, 26, 0.62);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 99px;
+    padding: 5px 14px;
+}
+
+.livery-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 1.2px;
+    color: #f5a623;
 }
 
 .ff-bio-quote {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 12px;
-    color: var(--text-muted);
-    margin-top: 2px;
+    font-size: 12.5px;
+    color: #cbd5e1;
+    border-left: 1px solid rgba(255, 255, 255, 0.16);
+    padding-left: 10px;
 }
 
-.ff-pedestal-wrap {
-    width: 100%;
-    max-width: 660px;
-    display: flex;
-    justify-content: center;
+.ff-hero-spacer {
+    flex: 1;
+    min-height: 180px;
 }
 
-#hangar-jet-canvas {
-    width: 100%;
-    max-width: 640px;
-    height: auto;
-    aspect-ratio: 16 / 9;
-    border-radius: 16px;
-    background: radial-gradient(circle at center, rgba(16, 36, 68, 0.55) 0%, rgba(5, 10, 22, 0.3) 75%, transparent 100%);
-    border: 1px solid rgba(0, 240, 255, 0.22);
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), inset 0 0 36px rgba(0, 240, 255, 0.08);
-    display: block;
-}
-
+/* Sleek borderless telemetry strip at bottom of open hangar */
 .ff-hero-stats {
     width: 100%;
-    max-width: 640px;
+    max-width: 580px;
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: 10px;
+    background: rgba(11, 16, 26, 0.74);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.stat-chip {
+    padding: 9px 14px;
+    text-align: center;
+    border-right: 1px solid rgba(255, 255, 255, 0.07);
+}
+.stat-chip:last-child {
+    border-right: none;
+}
+.stat-chip .k {
+    font-size: 9.5px;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    font-weight: 700;
+}
+.stat-chip .v {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    font-weight: 700;
+    color: #f8fafc;
+    margin-top: 2px;
 }
 
 .ff-drawer {
@@ -730,13 +782,14 @@ input, textarea, select {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: 12px;
+    gap: 14px;
 }
 
 .ff-squad-card {
-    background: var(--bg-panel);
-    border: 1px solid var(--border-subtle);
-    border-radius: 12px;
+    background: rgba(13, 19, 30, 0.78);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 8px;
     padding: 14px;
     display: flex;
     flex-direction: column;
@@ -747,18 +800,18 @@ input, textarea, select {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 9px 11px;
-    border-radius: 9px;
-    background: rgba(5, 12, 24, 0.85);
-    border: 1px solid rgba(0, 240, 255, 0.28);
+    padding: 9px 10px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .slot-dot {
-    width: 9px;
-    height: 9px;
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
-    background: var(--emerald);
-    box-shadow: 0 0 8px var(--emerald);
+    background: #22c55e;
+    box-shadow: 0 0 8px rgba(34, 197, 94, 0.7);
     flex-shrink: 0;
 }
 
@@ -769,7 +822,7 @@ input, textarea, select {
 .slot-info strong {
     display: block;
     font-size: 13.5px;
-    color: #fff;
+    color: #f8fafc;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -777,25 +830,25 @@ input, textarea, select {
 .slot-info span {
     font-family: 'JetBrains Mono', monospace;
     font-size: 10px;
-    color: var(--text-muted);
+    color: #94a3b8;
 }
 
 .slot-ready {
     font-family: 'JetBrains Mono', monospace;
     font-size: 10px;
     font-weight: 800;
-    color: var(--emerald);
+    color: #4ade80;
 }
 
 .ff-quick-upgrade {
-    padding-top: 8px;
+    padding-top: 10px;
     border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .quick-upg-title {
     font-size: 13px;
     font-weight: 700;
-    color: #fff;
+    color: #f8fafc;
     margin-top: 3px;
 }
 
@@ -806,9 +859,10 @@ input, textarea, select {
 }
 
 .ff-mode-card {
-    background: var(--bg-panel);
-    border: 1px solid rgba(0, 240, 255, 0.28);
-    border-radius: 10px;
+    background: rgba(13, 19, 30, 0.8);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 8px;
     padding: 10px 12px;
 }
 
@@ -820,58 +874,77 @@ input, textarea, select {
 }
 
 .ff-mode-pill {
-    background: rgba(5, 10, 20, 0.85);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    color: var(--text-muted);
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #94a3b8;
     font-family: 'Chakra Petch', sans-serif;
     font-size: 11px;
     font-weight: 700;
     padding: 6px 4px;
-    border-radius: 6px;
+    border-radius: 4px;
     cursor: pointer;
     transition: all 0.15s;
 }
+.ff-mode-pill:hover {
+    color: #fff;
+}
 .ff-mode-pill.active {
-    background: var(--cyan);
-    border-color: var(--cyan);
-    color: #040812;
+    background: #e2e8f0;
+    border-color: #e2e8f0;
+    color: #0b111c;
 }
 
-/* ICONIC FREE FIRE START BUTTON */
+/* TACTILE METALLIC LAUNCH BUTTON */
 .ff-start-btn {
+    position: relative;
+    overflow: hidden;
     width: 100%;
-    padding: 16px 20px;
-    border: none;
-    background: linear-gradient(135deg, #ffd000 0%, #ff9900 55%, #ff6a00 100%);
-    color: #140b00;
-    clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+    padding: 15px 20px;
+    border: 1px solid #ffd269;
+    background: linear-gradient(180deg, #ffbe2e 0%, #f59200 60%, #d96b00 100%);
+    color: #160c00;
+    clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
     cursor: pointer;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 10px 30px rgba(255, 153, 0, 0.45);
-    transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
+    box-shadow: 0 10px 28px rgba(245, 146, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+    transition: transform 0.14s ease, filter 0.14s ease, box-shadow 0.14s ease;
+}
+.ff-start-btn::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -120%;
+    width: 60%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+    transform: skewX(-22deg);
+    transition: left 0.45s ease;
+}
+.ff-start-btn:hover::after {
+    left: 140%;
 }
 .ff-start-btn:hover {
-    transform: translateY(-2px) scale(1.015);
-    filter: brightness(1.08);
-    box-shadow: 0 14px 36px rgba(255, 175, 0, 0.65);
+    transform: translateY(-2px);
+    filter: brightness(1.06);
+    box-shadow: 0 14px 34px rgba(245, 146, 0, 0.52);
 }
 .ff-start-main {
     font-family: 'Chakra Petch', sans-serif;
-    font-size: 28px;
+    font-size: 27px;
     font-weight: 800;
-    letter-spacing: 4px;
+    letter-spacing: 5px;
     line-height: 1;
 }
 .ff-start-sub {
     font-family: 'JetBrains Mono', monospace;
-    font-size: 10px;
+    font-size: 9.5px;
     font-weight: 800;
     letter-spacing: 2px;
     margin-top: 4px;
-    opacity: 0.85;
+    opacity: 0.8;
 }
 
 .ff-bottombar {
@@ -880,24 +953,25 @@ input, textarea, select {
     align-items: center;
     gap: 12px;
     flex-wrap: wrap;
-    background: rgba(8, 14, 28, 0.86);
-    border: 1px solid rgba(0, 240, 255, 0.22);
-    border-radius: 10px;
-    padding: 8px 14px;
+    padding: 4px 2px 0;
 }
 
 #hangar-toast {
     font-family: 'JetBrains Mono', monospace;
-    font-size: 12px;
-    color: var(--cyan);
+    font-size: 11.5px;
+    color: #94a3b8;
+    background: rgba(11, 16, 26, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 6px;
+    padding: 5px 11px;
     min-height: 16px;
 }
 
 .ff-server-note {
     font-family: 'JetBrains Mono', monospace;
-    font-size: 10.5px;
-    color: var(--text-muted);
-    letter-spacing: 1px;
+    font-size: 10px;
+    color: #64748b;
+    letter-spacing: 1.2px;
 }
 
 @media (max-width: 980px) {
@@ -907,6 +981,7 @@ input, textarea, select {
     .ff-lobby {
         height: auto;
         min-height: 100%;
+        padding: 14px 16px;
     }
     .ff-main {
         grid-template-columns: 1fr;
@@ -917,14 +992,23 @@ input, textarea, select {
         justify-content: flex-start;
         padding-right: 0;
     }
+    .ff-hero-spacer {
+        min-height: 220px;
+    }
     .ff-left-rail {
         flex-direction: row;
         flex-wrap: wrap;
-        justify-content: flex-start;
+        padding: 4px;
     }
     .ff-rail-btn {
-        flex: 1 1 115px;
+        flex: 1 1 110px;
         padding: 8px 10px;
+        border-left: none;
+        border-bottom: 2px solid transparent;
+    }
+    .ff-rail-btn.active {
+        border-left: none;
+        border-bottom-color: #f5a623;
     }
     .ff-hero-stats {
         grid-template-columns: repeat(2, 1fr);
@@ -933,11 +1017,12 @@ input, textarea, select {
 
 /* SHARED PANEL / CARDS */
 .panel-card {
-    background: var(--bg-panel);
-    border: 1px solid var(--border-subtle);
-    border-radius: 14px;
-    padding: 18px;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    background: rgba(13, 19, 30, 0.88);
+    backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    border-radius: 10px;
+    padding: 20px;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
 }
 
 .panel-title {

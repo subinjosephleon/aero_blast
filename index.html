@@ -119,8 +119,12 @@
         </div>
     </div>
 
-    <!-- 3. PRE-GAME FREE FIRE STYLE LOBBY: HANGAR, PROFILE, UPGRADES & SECURITY -->
+    <!-- 3. PRE-GAME COMBAT LOBBY: FULL-BLEED HANGAR DECK -->
     <div id="hangar-overlay" class="hidden">
+        <!-- Full-bleed interactive hangar & Viper stage -->
+        <canvas id="hangar-jet-canvas" aria-label="Viper aircraft hangar preview"></canvas>
+        <div class="lobby-vignette" aria-hidden="true"></div>
+
         <div class="ff-lobby">
             <!-- TOP BAR -->
             <header class="ff-topbar">
@@ -129,7 +133,7 @@
                     <div class="pilot-meta">
                         <h2>
                             <span id="hangar-callsign">VIPER-01</span>
-                            <span id="hangar-rank-pill" class="rank-pill">LV 1 // FLIGHT CADET</span>
+                            <span id="hangar-rank-pill" class="rank-pill">LV 1 · FLIGHT CADET</span>
                         </h2>
                         <div class="xp-row">
                             <div class="xp-bar-bg"><div id="hangar-xp-bar" class="xp-bar-fill"></div></div>
@@ -140,88 +144,98 @@
 
                 <div class="ff-top-right">
                     <div class="ff-pill credits">
-                        <span class="ff-pill-icon">&#9733;</span>
+                        <span class="ff-pill-icon" aria-hidden="true">&#9670;</span>
                         <div>
                             <div class="lbl">CREDITS</div>
                             <div id="hangar-credits" class="val">250 CR</div>
                         </div>
                     </div>
                     <div class="ff-pill best">
-                        <span class="ff-pill-icon">&#9813;</span>
+                        <span class="ff-pill-icon" aria-hidden="true">&#9733;</span>
                         <div>
-                            <div class="lbl">HIGH SCORE</div>
+                            <div class="lbl">BEST SCORE</div>
                             <div id="lobby-best-score" class="val">0</div>
                         </div>
                     </div>
-                    <div id="hangar-sec-pill" class="sec-pill">SECURED</div>
-                    <button type="button" id="btn-hangar-logout" class="icon-btn danger">SIGN OUT</button>
+                    <div id="hangar-sec-pill" class="sec-pill">VERIFIED</div>
+                    <button type="button" id="btn-hangar-logout" class="icon-btn danger">Sign Out</button>
                 </div>
             </header>
 
             <!-- MAIN LOBBY ARENA -->
             <div class="ff-main">
-                <!-- LEFT VERTICAL MENU RAIL (FREE FIRE STYLE) -->
+                <!-- LEFT VERTICAL MENU RAIL -->
                 <aside class="ff-left-rail" aria-label="Lobby Navigation">
                     <button type="button" class="ff-rail-btn active" data-tab="lobby">
-                        <span class="rail-tag">01</span>
-                        <span class="rail-title">LOBBY</span>
-                        <span class="rail-sub">Flight Deck</span>
+                        <svg class="rail-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 2L19 9V20H14V14H10V20H5V9L12 2Z"/></svg>
+                        <span class="rail-copy">
+                            <span class="rail-title">Lobby</span>
+                            <span class="rail-sub">Flight Deck</span>
+                        </span>
                     </button>
                     <button type="button" class="ff-rail-btn" data-tab="upgrades">
-                        <span class="rail-tag">02</span>
-                        <span class="rail-title">UPGRADES</span>
-                        <span class="rail-sub">Boost Stats</span>
+                        <svg class="rail-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 19V5M5 12L12 5L19 12"/></svg>
+                        <span class="rail-copy">
+                            <span class="rail-title">Upgrades</span>
+                            <span class="rail-sub">Subsystems</span>
+                        </span>
                     </button>
                     <button type="button" class="ff-rail-btn" data-tab="armory">
-                        <span class="rail-tag">03</span>
-                        <span class="rail-title">ARMORY</span>
-                        <span class="rail-sub">Skins &amp; Jet</span>
+                        <svg class="rail-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 3L21 15H15L12 21L9 15H3L12 3Z"/></svg>
+                        <span class="rail-copy">
+                            <span class="rail-title">Armory</span>
+                            <span class="rail-sub">Liveries</span>
+                        </span>
                     </button>
                     <button type="button" class="ff-rail-btn" data-tab="profile">
-                        <span class="rail-tag">04</span>
-                        <span class="rail-title">PROFILE</span>
-                        <span class="rail-sub">Dossier</span>
+                        <svg class="rail-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="8" r="4"/><path d="M4 20C4 16.5 7.5 14 12 14C16.5 14 20 16.5 20 20"/></svg>
+                        <span class="rail-copy">
+                            <span class="rail-title">Profile</span>
+                            <span class="rail-sub">Pilot Dossier</span>
+                        </span>
                     </button>
                     <button type="button" class="ff-rail-btn" data-tab="leaderboard">
-                        <span class="rail-tag">05</span>
-                        <span class="rail-title">RANKINGS</span>
-                        <span class="rail-sub">Top Pilots</span>
+                        <svg class="rail-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 20V11H9V20M9 20V5H15V20M15 20V14H20V20"/></svg>
+                        <span class="rail-copy">
+                            <span class="rail-title">Rankings</span>
+                            <span class="rail-sub">Leaderboard</span>
+                        </span>
                     </button>
                     <button type="button" class="ff-rail-btn" data-tab="security">
-                        <span class="rail-tag">06</span>
-                        <span class="rail-title">SECURITY</span>
-                        <span class="rail-sub">Access Key</span>
+                        <svg class="rail-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 3L19 6V12C19 16.5 16 19.5 12 21C8 19.5 5 16.5 5 12V6L12 3Z"/></svg>
+                        <span class="rail-copy">
+                            <span class="rail-title">Security</span>
+                            <span class="rail-sub">Access Key</span>
+                        </span>
                     </button>
                 </aside>
 
-                <!-- CENTER STAGE: HERO PEDESTAL OR ACTIVE DRAWER -->
+                <!-- CENTER STAGE: OPEN HANGAR OR ACTIVE DRAWER -->
                 <main class="ff-stage">
-                    <!-- VIEW 0: LOBBY HERO CENTERPIECE -->
+                    <!-- VIEW 0: OPEN HANGAR STAGE -->
                     <section id="tab-lobby" class="hangar-tab-panel ff-hero-view">
                         <div class="ff-hero-banner">
-                            <span id="lobby-skin-tag" class="callsign-tag" style="margin-bottom:4px;">LIVERY: VIPER CYAN</span>
-                            <div id="lobby-bio-quote" class="ff-bio-quote">"Ready for intercept."</div>
+                            <span id="lobby-skin-tag" class="livery-badge">VIPER CYAN</span>
+                            <span id="lobby-bio-quote" class="ff-bio-quote">Ready for intercept.</span>
                         </div>
 
-                        <div class="ff-pedestal-wrap">
-                            <canvas id="hangar-jet-canvas" width="640" height="360"></canvas>
-                        </div>
+                        <div class="ff-hero-spacer"></div>
 
                         <div class="ff-hero-stats">
                             <div class="stat-chip">
-                                <div class="k">Max Airspeed</div>
+                                <div class="k">Airspeed</div>
                                 <div id="stat-speed" class="v">370 px/s</div>
                             </div>
                             <div class="stat-chip">
-                                <div class="k">Flare Cooldown</div>
+                                <div class="k">Flare CD</div>
                                 <div id="stat-cooldown" class="v">2.60s</div>
                             </div>
                             <div class="stat-chip">
-                                <div class="k">Launch Shield</div>
+                                <div class="k">Shield</div>
                                 <div id="stat-shield" class="v">OFFLINE</div>
                             </div>
                             <div class="stat-chip">
-                                <div class="k">Bounty Mult</div>
+                                <div class="k">Bounty</div>
                                 <div id="stat-bounty" class="v">1.00x</div>
                             </div>
                         </div>
@@ -443,8 +457,8 @@
 
             <!-- BOTTOM STATUS TICKER -->
             <footer class="ff-bottombar">
-                <div id="hangar-toast" role="status" aria-live="polite">Hangar systems nominal.</div>
-                <div class="ff-server-note">VEXA LOBBY // SERVER-VERIFIED PROGRESSION</div>
+                <div id="hangar-toast" role="status" aria-live="polite">Flight deck ready.</div>
+                <div class="ff-server-note">CARRIER DECK 04 · ANTI-CHEAT ACTIVE</div>
             </footer>
         </div>
     </div>
